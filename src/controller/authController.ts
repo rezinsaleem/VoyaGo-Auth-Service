@@ -1,6 +1,7 @@
 import { status as GrpcStatus } from '@grpc/grpc-js';
 import jwt, { JwtPayload, TokenExpiredError } from 'jsonwebtoken';
 import { env } from '../config/env';
+import { logger } from '../observability/logger';
 
 /**
  * Token contract (issued by the User Service):
@@ -44,7 +45,7 @@ function verify(token: string, secret: string, expectedType: TokenClaims['typ'])
 
 function toGrpcError(e: unknown): GrpcError {
   if (e && typeof e === 'object' && 'code' in e && 'message' in e) return e as GrpcError;
-  console.error('Unexpected auth error:', (e as Error)?.message);
+  logger.error('Unexpected auth error:', (e as Error)?.message);
   return { code: GrpcStatus.INTERNAL, message: 'Authentication failed' };
 }
 
