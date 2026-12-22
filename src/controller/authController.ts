@@ -58,7 +58,10 @@ export class Authcontroller {
     try {
       const { token, requiredRole } = call.request;
       if (!token) {
-        throw { code: GrpcStatus.UNAUTHENTICATED, message: 'Token is required' } satisfies GrpcError;
+        throw {
+          code: GrpcStatus.UNAUTHENTICATED,
+          message: 'Token is required',
+        } satisfies GrpcError;
       }
       const claims = verify(token, env.JWT_ACCESS_SECRET, 'access');
       if (requiredRole && claims.role !== requiredRole) {
@@ -83,7 +86,10 @@ export class Authcontroller {
       const claims = verify(call.request.token, env.JWT_REFRESH_SECRET, 'refresh');
       // Only end users have refresh tokens; admins sign in again.
       if (claims.role !== 'user') {
-        throw { code: GrpcStatus.PERMISSION_DENIED, message: 'Refresh not allowed' } satisfies GrpcError;
+        throw {
+          code: GrpcStatus.PERMISSION_DENIED,
+          message: 'Refresh not allowed',
+        } satisfies GrpcError;
       }
       const base = { id: claims.id, role: claims.role };
       callback(null, {

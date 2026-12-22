@@ -29,10 +29,13 @@ if (!serviceDef) {
 
 const server = new grpc.Server();
 
-server.addService(serviceDef, instrument({
-  RefreshToken: authController.refreshToken,
-  IsAuthenticated: authController.isAuthenticated,
-}));
+server.addService(
+  serviceDef,
+  instrument({
+    RefreshToken: authController.refreshToken,
+    IsAuthenticated: authController.isAuthenticated,
+  }),
+);
 
 async function start(): Promise<void> {
   const address = `${env.GRPC_HOST}:${env.GRPC_PORT}`;

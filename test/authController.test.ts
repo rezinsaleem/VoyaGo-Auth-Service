@@ -8,19 +8,24 @@ const REFRESH = process.env.JWT_REFRESH_SECRET!;
 const controller = new Authcontroller();
 
 type Claims = { id: string; role: string; typ: string };
-const sign = (claims: Partial<Claims>, secret: string, expiresIn: jwt.SignOptions['expiresIn'] = '5m') =>
-  jwt.sign(claims, secret, { expiresIn });
+const sign = (
+  claims: Partial<Claims>,
+  secret: string,
+  expiresIn: jwt.SignOptions['expiresIn'] = '5m',
+) => jwt.sign(claims, secret, { expiresIn });
 
 /** Calls a callback-style handler and resolves with { error, result }. */
 function invoke<Req, Res>(
   handler: (call: { request: Req }, cb: (e: unknown, r?: Res) => void) => Promise<void>,
   request: Req,
 ) {
-  return new Promise<{ error: { code: number; message: string } | null; result?: Res }>((resolve) => {
-    void handler({ request }, (error, result) =>
-      resolve({ error: error as { code: number; message: string } | null, result }),
-    );
-  });
+  return new Promise<{ error: { code: number; message: string } | null; result?: Res }>(
+    (resolve) => {
+      void handler({ request }, (error, result) =>
+        resolve({ error: error as { code: number; message: string } | null, result }),
+      );
+    },
+  );
 }
 
 describe('IsAuthenticated', () => {
@@ -28,7 +33,9 @@ describe('IsAuthenticated', () => {
     invoke(controller.isAuthenticated, { token, requiredRole });
 
   it('accepts a valid access token and returns user_id and role', async () => {
-    const { error, result } = await isAuthenticated(sign({ id: 'u1', role: 'user', typ: 'access' }, ACCESS));
+    const { error, result } = await isAuthenticated(
+      sign({ id: 'u1', role: 'user', typ: 'access' }, ACCESS),
+    );
     expect(error).toBeNull();
     expect(result).toEqual({ user_id: 'u1', role: 'user' });
   });
@@ -40,27 +47,38 @@ describe('IsAuthenticated', () => {
 
   it('rejects a refresh token used as an access token', async () => {
     // Same claims, but signed as a refresh token: wrong secret and wrong typ.
-    const { error } = await isAuthenticated(sign({ id: 'u1', role: 'user', typ: 'refresh' }, REFRESH));
+    const { error } = await isAuthenticated(
+      sign({ id: 'u1', role: 'user', typ: 'refresh' }, REFRESH),
+    );
     expect(error).toMatchObject({ code: status.UNAUTHENTICATED, message: 'Invalid token' });
   });
 
   it('rejects a token with typ=refresh even if signed with the access secret', async () => {
-    const { error } = await isAuthenticated(sign({ id: 'u1', role: 'user', typ: 'refresh' }, ACCESS));
+    const { error } = await isAuthenticated(
+      sign({ id: 'u1', role: 'user', typ: 'refresh' }, ACCESS),
+    );
     expect(error?.code).toBe(status.UNAUTHENTICATED);
   });
 
   it('rejects a token signed with another secret', async () => {
-    const { error } = await isAuthenticated(sign({ id: 'u1', role: 'user', typ: 'access' }, 'some-other-secret-0123456'));
+    const { error } = await isAuthenticated(
+      sign({ id: 'u1', role: 'user', typ: 'access' }, 'some-other-secret-0123456'),
+    );
     expect(error).toMatchObject({ code: status.UNAUTHENTICATED, message: 'Invalid token' });
   });
 
   it('reports an expired token as expired', async () => {
-    const { error } = await isAuthenticated(sign({ id: 'u1', role: 'user', typ: 'access' }, ACCESS, -10));
+    const { error } = await isAuthenticated(
+      sign({ id: 'u1', role: 'user', typ: 'access' }, ACCESS, -10),
+    );
     expect(error).toMatchObject({ code: status.UNAUTHENTICATED, message: 'Token expired' });
   });
 
   it('rejects tokens missing the id or role claim', async () => {
-    for (const claims of [{ role: 'user', typ: 'access' }, { id: 'u1', typ: 'access' }]) {
+    for (const claims of [
+      { role: 'user', typ: 'access' },
+      { id: 'u1', typ: 'access' },
+    ]) {
       const { error } = await isAuthenticated(sign(claims, ACCESS));
       expect(error?.code).toBe(status.UNAUTHENTICATED);
     }
@@ -70,7 +88,10 @@ describe('IsAuthenticated', () => {
     const userToken = sign({ id: 'u1', role: 'user', typ: 'access' }, ACCESS);
     const adminToken = sign({ id: 'a1', role: 'admin', typ: 'access' }, ACCESS);
     expect((await isAuthenticated(userToken, 'admin')).error?.code).toBe(status.PERMISSION_DENIED);
-    expect((await isAuthenticated(adminToken, 'admin')).result).toEqual({ user_id: 'a1', role: 'admin' });
+    expect((await isAuthenticated(adminToken, 'admin')).result).toEqual({
+      user_id: 'a1',
+      role: 'admin',
+    });
   });
 });
 
@@ -78,7 +99,9 @@ describe('RefreshToken', () => {
   const refresh = (token: string) => invoke(controller.refreshToken, { token });
 
   it('rotates: returns a new access and refresh pair for a user', async () => {
-    const { error, result } = await refresh(sign({ id: 'u1', role: 'user', typ: 'refresh' }, REFRESH, '7d'));
+    const { error, result } = await refresh(
+      sign({ id: 'u1', role: 'user', typ: 'refresh' }, REFRESH, '7d'),
+    );
     expect(error).toBeNull();
     const access = jwt.verify(result!.access_token, ACCESS) as Claims;
     const next = jwt.verify(result!.refresh_token, REFRESH) as Claims;
