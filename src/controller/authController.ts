@@ -1,5 +1,5 @@
 import jwt, { Secret, JwtPayload, TokenExpiredError, JsonWebTokenError } from 'jsonwebtoken';
-import 'dotenv/config';
+import { env } from '../config/env';
 
 interface AuthTokenPayload extends JwtPayload {
   id: string;
@@ -22,7 +22,7 @@ export class Authcontroller {
       console.log(call.request);
       const token = call.request.token;
       const requiredRole = call.request.requiredRole || '';
-      const secret = process.env.ACCESS_TOKEN as Secret;
+      const secret: Secret = env.JWT_ACCESS_SECRET;
   
       // Ensure token is provided
       if (!token) {
@@ -59,8 +59,8 @@ export class Authcontroller {
     try {
         console.log('Refreshing token');
         const refreshToken = call.request.token;
-        const refreshSecret = process.env.REFRESH_TOKEN as Secret;
-        const accessSecret = process.env.ACCESS_TOKEN as Secret;
+        const refreshSecret: Secret = env.JWT_REFRESH_SECRET;
+        const accessSecret: Secret = env.JWT_ACCESS_SECRET;
 
         if (!refreshSecret || !accessSecret) {
             throw new Error('Token secrets are not set in environment variables');
@@ -76,10 +76,10 @@ export class Authcontroller {
         }
 
         console.log("token refreshed ");
-        const refresh_token = jwt.sign({id: decoded.id, role: decoded.role}, process.env.REFRESH_TOKEN || 'Rezin' as Secret, {
+        const refresh_token = jwt.sign({id: decoded.id, role: decoded.role}, refreshSecret, {
             expiresIn: "7d"
         })
-        const access_token = jwt.sign({id: decoded.id, role: decoded.role}, process.env.ACCESS_TOKEN ||"Rezin"as Secret, {
+        const access_token = jwt.sign({id: decoded.id, role: decoded.role}, accessSecret, {
             expiresIn: "15m"
         })
         const response = {access_token, refresh_token}
